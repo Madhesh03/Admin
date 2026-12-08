@@ -38,6 +38,9 @@ export type {
   ConfirmCategoryImageInput,
   CategoryInput,
   CollectionInput,
+  HeroSlideInput,
+  HeroImagePresignInput,
+  ConfirmHeroImageInput,
   SupplierInput,
   PurchaseOrderCreateInput,
   ListCustomersParams,
@@ -98,6 +101,15 @@ export const confirmCategoryImage = USE_MOCKS ? mock.confirmCategoryImage : real
 export const listCollections = USE_MOCKS ? mock.listCollections : real.listCollections;
 export const createCollection = USE_MOCKS ? mock.createCollection : real.createCollection;
 export const updateCollection = USE_MOCKS ? mock.updateCollection : real.updateCollection;
+
+/* Hero slides */
+export const listHeroSlides = USE_MOCKS ? mock.listHeroSlides : real.listHeroSlides;
+export const createHeroSlide = USE_MOCKS ? mock.createHeroSlide : real.createHeroSlide;
+export const updateHeroSlide = USE_MOCKS ? mock.updateHeroSlide : real.updateHeroSlide;
+export const deleteHeroSlide = USE_MOCKS ? mock.deleteHeroSlide : real.deleteHeroSlide;
+export const reorderHeroSlides = USE_MOCKS ? mock.reorderHeroSlides : real.reorderHeroSlides;
+export const presignHeroImage = USE_MOCKS ? mock.presignHeroImage : real.presignHeroImage;
+export const confirmHeroImage = USE_MOCKS ? mock.confirmHeroImage : real.confirmHeroImage;
 
 /* Reviews */
 export const listReviews = USE_MOCKS ? mock.listReviews : real.listReviews;

@@ -156,6 +156,22 @@ export interface Collection {
   sort_order: number;
 }
 
+export interface HeroSlide {
+  id: string;
+  image_key: string; // S3 object key
+  /** Presigned GET URL for image_key (real backend); null if S3 unset. */
+  image_url?: string | null;
+  link_url: string;
+  alt_text: string;
+  caption: string;
+  width?: number | null;
+  height?: number | null;
+  is_active: boolean;
+  sort_order: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface ProductMedia {
   id: string;
   media_type: MediaType;

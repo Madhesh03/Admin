@@ -13,7 +13,9 @@
 import {
   confirmCategoryImage,
   confirmMedia,
+  confirmHeroImage,
   presignCategoryImage,
+  presignHeroImage,
   presignMedia,
   USE_MOCKS,
 } from "./admin-api";
@@ -130,6 +132,53 @@ export async function uploadCategoryImage({
     throw new Error(`Upload to storage failed (${put.status}). Check the bucket's CORS rules.`);
   }
   const { image_key } = await confirmCategoryImage({
+    s3_key, // the real key from presign — required by the backend's validation
+    file_name: fileName,
+    mime_type: mime,
+    file_size: blob.size,
+  });
+  return image_key;
+}
+
+/**
+ * Upload a hero-slide image via the S3 direct-upload flow (presign → PUT →
+ * confirm) and return the value to store in `hero_slide.image_key`. Same shape
+ * as `uploadCategoryImage` — a hero slide has no media table either, so the key
+ * is persisted when the slide is created/saved.
+ */
+export async function uploadHeroImage({
+  blob,
+  fileName,
+  mime,
+}: {
+  blob: Blob;
+  fileName: string;
+  mime: string;
+}): Promise<string> {
+  const { presigned_url, s3_key } = await presignHeroImage({
+    file_name: fileName,
+    mime_type: mime,
+  });
+
+  if (USE_MOCKS) {
+    const dataUrl = await blobToDataUrl(blob);
+    const { image_key } = await confirmHeroImage({
+      s3_key: dataUrl,
+      file_name: fileName,
+      mime_type: mime,
+    });
+    return image_key;
+  }
+
+  const put = await fetch(presigned_url, {
+    method: "PUT",
+    headers: { "Content-Type": mime, "Cache-Control": IMAGE_CACHE_CONTROL },
+    body: blob,
+  });
+  if (!put.ok) {
+    throw new Error(`Upload to storage failed (${put.status}). Check the bucket's CORS rules.`);
+  }
+  const { image_key } = await confirmHeroImage({
     s3_key, // the real key from presign — required by the backend's validation
     file_name: fileName,
     mime_type: mime,

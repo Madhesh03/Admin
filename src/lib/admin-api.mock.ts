@@ -41,6 +41,7 @@ import type {
   Address,
   Category,
   Collection,
+  HeroSlide,
   Courier,
   Customer,
   CustomerSummary,
@@ -965,6 +966,123 @@ export async function updateCollection(
   next[i] = updated;
   set("collections", next);
   return clone(updated);
+}
+
+/* -------------------------------------------------------------------------- */
+/* HERO SLIDES                                                                 */
+/* -------------------------------------------------------------------------- */
+
+export interface HeroSlideInput {
+  image_key?: string;
+  link_url?: string;
+  alt_text?: string;
+  caption?: string;
+  width?: number | null;
+  height?: number | null;
+  is_active?: boolean;
+  sort_order?: number;
+}
+
+export interface HeroImagePresignInput {
+  file_name: string;
+  mime_type: string;
+}
+
+export interface ConfirmHeroImageInput {
+  s3_key: string; // in the mock this holds the base64 data-URI
+  file_name?: string;
+  mime_type?: string;
+  file_size?: number | null;
+}
+
+export async function listHeroSlides(): Promise<HeroSlide[]> {
+  await tick();
+  requirePermission("catalog.view_product");
+  return clone(get("heroSlides").slice().sort((a, b) => a.sort_order - b.sort_order));
+}
+
+export async function presignHeroImage(
+  input: HeroImagePresignInput,
+): Promise<{ presigned_url: string; s3_key: string; expires_in: number }> {
+  await tick();
+  requirePermission("catalog.add_product");
+  // Mock: nothing is uploaded to S3; the caller passes the base64 data-URI as s3_key to confirm.
+  const s3_key = `mock-s3/hero/${newId()}-${input.file_name}`;
+  return { presigned_url: `mock://upload/${s3_key}`, s3_key, expires_in: 900 };
+}
+
+export async function confirmHeroImage(
+  input: ConfirmHeroImageInput,
+): Promise<{ image_key: string }> {
+  await tick(true);
+  requirePermission("catalog.add_product");
+  // Mock echoes the key back (a data-URI) so <Thumb> renders it inline.
+  return { image_key: input.s3_key };
+}
+
+export async function createHeroSlide(input: HeroSlideInput): Promise<HeroSlide> {
+  await tick(true);
+  requirePermission("catalog.add_product");
+  const slides = get("heroSlides");
+  const slide: HeroSlide = {
+    id: newId(),
+    image_key: input.image_key ?? "",
+    link_url: input.link_url ?? "",
+    alt_text: input.alt_text ?? "",
+    caption: input.caption ?? "",
+    width: input.width ?? null,
+    height: input.height ?? null,
+    is_active: input.is_active ?? true,
+    sort_order:
+      input.sort_order ??
+      (slides.length ? Math.max(...slides.map((s) => s.sort_order)) + 1 : 0),
+  };
+  set("heroSlides", [...slides, slide]);
+  return clone(slide);
+}
+
+export async function updateHeroSlide(
+  id: string,
+  patch: HeroSlideInput,
+): Promise<HeroSlide> {
+  await tick(true);
+  requirePermission("catalog.edit_product");
+  const slides = get("heroSlides");
+  const i = slides.findIndex((s) => s.id === id);
+  if (i === -1) throw new ApiError("Hero slide not found", 404);
+  const updated: HeroSlide = {
+    ...slides[i],
+    ...(patch.image_key != null ? { image_key: patch.image_key } : {}),
+    ...(patch.link_url != null ? { link_url: patch.link_url } : {}),
+    ...(patch.alt_text != null ? { alt_text: patch.alt_text } : {}),
+    ...(patch.caption != null ? { caption: patch.caption } : {}),
+    ...(patch.width !== undefined ? { width: patch.width } : {}),
+    ...(patch.height !== undefined ? { height: patch.height } : {}),
+    ...(patch.is_active != null ? { is_active: patch.is_active } : {}),
+    ...(patch.sort_order != null ? { sort_order: patch.sort_order } : {}),
+  };
+  const next = slides.slice();
+  next[i] = updated;
+  set("heroSlides", next);
+  return clone(updated);
+}
+
+export async function deleteHeroSlide(id: string): Promise<void> {
+  await tick(true);
+  requirePermission("catalog.edit_product");
+  set("heroSlides", get("heroSlides").filter((s) => s.id !== id));
+}
+
+export async function reorderHeroSlides(ids: string[]): Promise<HeroSlide[]> {
+  await tick(true);
+  requirePermission("catalog.edit_product");
+  const slides = get("heroSlides");
+  const next = slides.map((s) => {
+    const idx = ids.indexOf(s.id);
+    return idx === -1 ? s : { ...s, sort_order: idx };
+  });
+  set("heroSlides", next);
+  return clone(next.slice().sort((a, b) => a.sort_order - b.sort_order));
 }
 
 /* -------------------------------------------------------------------------- */
@@ -2519,8 +2637,12 @@ export type CustomerSort =
 export interface ListCustomersParams {
   search?: string;
   has_orders?: "" | "true" | "false";
+  /** Registration-date range (YYYY-MM-DD), inclusive. */
+  created_from?: string;
+  created_to?: string;
   sort?: CustomerSort;
   page?: number;
+  /** page_size=0 → unpaginated (returns every match); used by CSV export. */
   page_size?: number;
 }
 
@@ -2587,7 +2709,13 @@ export async function listCustomers(
     );
   if (params.has_orders === "true") customers = customers.filter((c) => c.order_count > 0);
   else if (params.has_orders === "false") customers = customers.filter((c) => c.order_count === 0);
+  if (params.created_from) customers = customers.filter((c) => c.created_at.slice(0, 10) >= params.created_from!);
+  if (params.created_to) customers = customers.filter((c) => c.created_at.slice(0, 10) <= params.created_to!);
   customers.sort(CUSTOMER_SORTS[params.sort ?? "last_order_date"]);
+  // page_size=0 → unpaginated: return the full matching set in one "page".
+  if (params.page_size === 0) {
+    return clone({ items: customers, meta: { total: customers.length, page: 1, page_size: customers.length } });
+  }
   return clone(paginate(customers, params.page, params.page_size));
 }
 

@@ -34,6 +34,7 @@ import type { StoredSession } from "./mock-data";
 import type {
   Category,
   Collection,
+  HeroSlide,
   CourierRate,
   Customer,
   CustomerSummary,
@@ -65,7 +66,10 @@ import type {
   CategoryInput,
   CollectionInput,
   ConfirmCategoryImageInput,
+  ConfirmHeroImageInput,
   ConfirmMediaInput,
+  HeroImagePresignInput,
+  HeroSlideInput,
   CourierRatesParams,
   CreateShipmentInput,
   ListCustomersParams,
@@ -216,6 +220,44 @@ export function updateCollection(
   patch: CollectionInput,
 ): Promise<Collection> {
   return apiPatch<Collection>(`/catalog/staff/collections/${id}/`, patch);
+}
+
+/* -------------------------------------------------------------------------- */
+/* HERO SLIDES                                                                 */
+/* -------------------------------------------------------------------------- */
+
+export function listHeroSlides(): Promise<HeroSlide[]> {
+  return apiGet<HeroSlide[]>("/catalog/staff/hero-slides/");
+}
+
+export function presignHeroImage(input: HeroImagePresignInput): Promise<{
+  presigned_url: string;
+  s3_key: string;
+  expires_in: number;
+}> {
+  return apiPost("/catalog/staff/hero-slides/media/presign/", input);
+}
+
+export function confirmHeroImage(
+  input: ConfirmHeroImageInput,
+): Promise<{ image_key: string }> {
+  return apiPost("/catalog/staff/hero-slides/media/confirm/", input);
+}
+
+export function createHeroSlide(input: HeroSlideInput): Promise<HeroSlide> {
+  return apiPost<HeroSlide>("/catalog/staff/hero-slides/", input);
+}
+
+export function updateHeroSlide(id: string, patch: HeroSlideInput): Promise<HeroSlide> {
+  return apiPatch<HeroSlide>(`/catalog/staff/hero-slides/${id}/`, patch);
+}
+
+export async function deleteHeroSlide(id: string): Promise<void> {
+  await apiDelete(`/catalog/staff/hero-slides/${id}/`);
+}
+
+export function reorderHeroSlides(ids: string[]): Promise<HeroSlide[]> {
+  return apiPost<HeroSlide[]>("/catalog/staff/hero-slides/reorder/", { ids });
 }
 
 /* -------------------------------------------------------------------------- */
@@ -776,6 +818,8 @@ export function listCustomers(
   return apiGetList<Customer>("/staff/customers/", {
     search: params.search,
     has_orders: params.has_orders || undefined,
+    created_from: params.created_from,
+    created_to: params.created_to,
     sort: params.sort,
     page: params.page,
     page_size: params.page_size,

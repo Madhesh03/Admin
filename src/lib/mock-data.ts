@@ -23,6 +23,7 @@ import type { StoredProduct } from "./internal";
 import type {
   Category,
   Collection,
+  HeroSlide,
   NotificationLog,
   Order,
   PurchaseOrder,
@@ -40,7 +41,7 @@ import type {
 const KEY = (name: string) => `sois_admin_${name}`;
 export const SESSION_KEY = KEY("session");
 const VERSION_KEY = KEY("version");
-const SEED_VERSION = "3";
+const SEED_VERSION = "4";
 
 const isBrowser = () => typeof window !== "undefined";
 
@@ -66,6 +67,7 @@ interface DB {
   products: StoredProduct[];
   categories: Category[];
   collections: Collection[];
+  heroSlides: HeroSlide[];
   reviews: Review[];
   suppliers: Supplier[];
   purchaseOrders: PurchaseOrder[];
@@ -89,6 +91,7 @@ function freshSeed(): DB {
     products,
     categories: SEED_CATEGORIES,
     collections: SEED_COLLECTIONS,
+    heroSlides: [],
     reviews: buildSeedReviews(products),
     suppliers: SEED_SUPPLIERS,
     purchaseOrders: buildSeedPurchaseOrders(products),

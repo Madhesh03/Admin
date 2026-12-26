@@ -50,13 +50,16 @@ const HERO = {
   recommendedWidth: 2560,
   recommendedHeight: 1180,
   recommendedRatio: 2560 / 1180, // ≈ 2.17 — the storefront box ratio
-  minWidth: 1600,
-  minHeight: 740,
+  // The brand's standard hero exports are 1536×762 (~2.02) and 1672×941 (~1.78),
+  // so the floor and ratio band must accept those — don't set them stricter than
+  // the images staff actually produce.
+  minWidth: 1400,
+  minHeight: 600,
   // cover handles mild deviation fine; flag anything outside this band.
-  ratioWarnLow: 2.0,
-  ratioWarnHigh: 2.35,
+  ratioWarnLow: 1.7,
+  ratioWarnHigh: 2.4,
   // below this an image is too tall/square — cover would crop it savagely.
-  ratioHardLow: 1.6,
+  ratioHardLow: 1.5,
 };
 
 type SizeCheck = { level: "ok" | "warn" | "error"; message: string };
